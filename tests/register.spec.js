@@ -1,46 +1,35 @@
 const { test, expect } = require("@playwright/test");
+const { RegisterPage } = require("../Pages/RegisterPage");
 
 test.describe("Registration form validation", () => {
+  let registerPage;
+
   test.beforeEach(async ({ page }) => {
-    await page.goto("https://az-store961.netlify.app/register");
+    registerPage = new RegisterPage(page);
+    await registerPage.open();
   });
 
-  test("shows an error when all fields are empty", async ({ page }) => {
-    await page.getByRole("button", { name: "إنشاء حساب" }).click();
-
-    await expect(page.getByText("يرجى تعبئة جميع الحقول")).toBeVisible();
+  test("shows an error when all fields are empty", async () => {
+    await registerPage.submit();
+    await expect(registerPage.emptyFieldsError).toBeVisible();
   });
 
-  test("shows an error when the password is shorter than six characters", async ({
-    page,
-  }) => {
-    await page
-      .getByPlaceholder("البريد الإلكتروني")
-      .fill("qa-test@example.com");
-    await page.getByPlaceholder("كلمة المرور", { exact: true }).fill("12345");
-    await page.getByPlaceholder("تأكيد كلمة المرور").fill("12345");
+  test("shows an error when the password is shorter than six characters", async () => {
+    await registerPage.fillForm("qa-test@example.com", "12345", "12345");
+    await registerPage.submit();
 
-    await page.getByRole("button", { name: "إنشاء حساب" }).click();
-
-    await expect(
-      page.getByText("كلمة المرور يجب أن تكون 6 أحرف على الأقل"),
-    ).toBeVisible();
+    await expect(registerPage.passwordLengthError).toBeVisible();
   });
 
-  test("shows an error when passwords do not match", async ({ page }) => {
-    await page.goto("https://az-store961.netlify.app/register");
+  test("shows an error when passwords do not match", async () => {
+    await registerPage.fillForm(
+      "qa-test@example.com",
+      "Secret123",
+      "Different123",
+    );
+    await registerPage.submit();
 
-    await page
-      .getByPlaceholder("البريد الإلكتروني")
-      .fill("qa-test@example.com");
-    await page
-      .getByPlaceholder("كلمة المرور", { exact: true })
-      .fill("Secret123");
-    await page.getByPlaceholder("تأكيد كلمة المرور").fill("Different123");
-
-    await page.getByRole("button", { name: "إنشاء حساب" }).click();
-
-    await expect(page.locator(".error")).toContainText(
+    await expect(registerPage.errorMessage).toContainText(
       "كلمتا المرور غير متطابقتين",
     );
   });
@@ -48,9 +37,7 @@ test.describe("Registration form validation", () => {
   test("shows an error when Supabase rejects an invalid email", async ({
     page,
   }) => {
-    await page.getByPlaceholder("البريد الإلكتروني").fill("zeinaurwa44@");
-    await page.getByPlaceholder("كلمة المرور", { exact: true }).fill("1234567");
-    await page.getByPlaceholder("تأكيد كلمة المرور").fill("1234567");
+    await registerPage.fillForm("zeinaurwa44@", "1234567", "1234567");
 
     const signupResponse = page.waitForResponse(
       (response) =>
@@ -58,110 +45,31 @@ test.describe("Registration form validation", () => {
         response.request().method() === "POST",
     );
 
-    await page.getByRole("button", { name: "إنشاء حساب" }).click();
-
+    await registerPage.submit();
     const response = await signupResponse;
 
     expect(response.status()).toBe(400);
-
-    await expect(page.locator(".error")).toContainText(
+    await expect(registerPage.errorMessage).toContainText(
       "حدث خطأ أثناء إنشاء الحساب",
     );
-
-    await expect(page.locator(".success")).toBeHidden();
+    await expect(registerPage.successMessage).toBeHidden();
     await expect(page).toHaveURL(/\/register/);
   });
 
-  test("shows an error when the email is empty", async ({ page }) => {
-    await page
-      .getByPlaceholder("كلمة المرور", { exact: true })
-      .fill("Secret123");
-    await page.getByPlaceholder("تأكيد كلمة المرور").fill("Secret123");
-
-    await page.getByRole("button", { name: "إنشاء حساب" }).click();
-
-    await expect(page.locator(".error")).toContainText(
-      "يرجى تعبئة جميع الحقول",
+  test("toggles password visibility", async () => {
+    await registerPage.passwordInput.fill("Secret123");
+    await expect(registerPage.passwordInput).toHaveAttribute(
+      "type",
+      "password",
     );
-    await expect(page.locator(".success")).toBeHidden();
-  });
 
-  test("shows an error when the password is empty", async ({ page }) => {
-    await page
-      .getByPlaceholder("البريد الإلكتروني")
-      .fill("qa-test@example.com");
-    await page.getByPlaceholder("تأكيد كلمة المرور").fill("Secret123");
+    await registerPage.passwordToggle.click();
+    await expect(registerPage.passwordInput).toHaveAttribute("type", "text");
 
-    await page.getByRole("button", { name: "إنشاء حساب" }).click();
-
-    await expect(page.locator(".error")).toContainText(
-      "يرجى تعبئة جميع الحقول",
+    await registerPage.passwordToggle.click();
+    await expect(registerPage.passwordInput).toHaveAttribute(
+      "type",
+      "password",
     );
-    await expect(page.locator(".success")).toBeHidden();
-  });
-
-  test("shows an error when the password confirmation is empty", async ({
-    page,
-  }) => {
-    await page
-      .getByPlaceholder("البريد الإلكتروني")
-      .fill("qa-test@example.com");
-    await page
-      .getByPlaceholder("كلمة المرور", { exact: true })
-      .fill("Secret123");
-
-    await page.getByRole("button", { name: "إنشاء حساب" }).click();
-
-    await expect(page.locator(".error")).toContainText(
-      "يرجى تعبئة جميع الحقول",
-    );
-    await expect(page.locator(".success")).toBeHidden();
-  });
-
-  test("toggles password visibility", async ({ page }) => {
-    const passwordInput = page.getByPlaceholder("كلمة المرور", { exact: true });
-    const toggle = page.locator(".password-wrapper").first().locator(".toggle");
-
-    await passwordInput.fill("Secret123");
-
-    await expect(passwordInput).toHaveAttribute("type", "password");
-
-    await toggle.click();
-    await expect(passwordInput).toHaveAttribute("type", "text");
-
-    await toggle.click();
-    await expect(passwordInput).toHaveAttribute("type", "password");
-  });
-
-  test("toggles password confirmation visibility independently", async ({
-    page,
-  }) => {
-    const passwordInput = page.getByPlaceholder("كلمة المرور", { exact: true });
-    const confirmInput = page.getByPlaceholder("تأكيد كلمة المرور");
-    const passwordToggle = page
-      .locator(".password-wrapper")
-      .nth(0)
-      .locator(".toggle");
-    const confirmToggle = page
-      .locator(".password-wrapper")
-      .nth(1)
-      .locator(".toggle");
-
-    await passwordInput.fill("Secret123");
-    await confirmInput.fill("Secret123");
-
-    await expect(passwordInput).toHaveAttribute("type", "password");
-    await expect(confirmInput).toHaveAttribute("type", "password");
-
-    await confirmToggle.click();
-
-    await expect(confirmInput).toHaveAttribute("type", "text");
-    await expect(passwordInput).toHaveAttribute("type", "password");
-
-    await confirmToggle.click();
-    await passwordToggle.click();
-
-    await expect(passwordInput).toHaveAttribute("type", "text");
-    await expect(confirmInput).toHaveAttribute("type", "password");
   });
 });

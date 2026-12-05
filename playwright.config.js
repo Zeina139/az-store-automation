@@ -1,5 +1,4 @@
 require("dotenv").config();
-
 const { defineConfig, devices } = require("@playwright/test");
 
 module.exports = defineConfig({
@@ -11,6 +10,7 @@ module.exports = defineConfig({
   },
 
   use: {
+    baseURL: "https://az-store961.netlify.app",
     actionTimeout: 30000,
     navigationTimeout: 60000,
     headless: true,

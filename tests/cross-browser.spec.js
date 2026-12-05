@@ -1,42 +1,34 @@
 const { test, expect } = require("@playwright/test");
-
-const BASE_URL = "https://az-store961.netlify.app";
+const { LoginPage } = require("../Pages/LoginPage");
 
 test.describe("Cross-Browser Login - A&Z Store", () => {
+  let loginPage;
+
   test.beforeEach(async ({ page }) => {
-    await page.goto(`${BASE_URL}/login`);
+    loginPage = new LoginPage(page);
+    await loginPage.open();
   });
 
   test("1. Login page loads correctly", async ({ page }) => {
     await expect(page).toHaveURL(/\/login/);
-
-    await expect(
-      page.getByRole("button", { name: /تسجيل الدخول/ }).first(),
-    ).toBeVisible();
-
-    await expect(page.locator('input[type="email"]')).toBeVisible();
-    await expect(page.locator('input[type="password"]')).toBeVisible();
+    await expect(loginPage.loginButton).toBeVisible();
+    await expect(loginPage.emailInput).toBeVisible();
+    await expect(loginPage.passwordInput).toBeVisible();
   });
 
-  test("2. Email and password fields accept input", async ({ page }) => {
-    const emailInput = page.locator('input[type="email"]');
-    const passwordInput = page.locator('input[type="password"]');
-
-    await emailInput.fill("browser.test@example.com");
-    await passwordInput.fill("TestPassword123!");
-
-    await expect(emailInput).toHaveValue("browser.test@example.com");
-    await expect(passwordInput).toHaveValue("TestPassword123!");
+  test("2. Email and password fields accept input", async () => {
+    await loginPage.fillCredentials(
+      "browser.test@example.com",
+      "TestPassword123!",
+    );
+    await expect(loginPage.emailInput).toHaveValue("browser.test@example.com");
+    await expect(loginPage.passwordInput).toHaveValue("TestPassword123!");
   });
 
   test("3. Empty login form displays a validation message", async ({
     page,
   }) => {
-    await page
-      .getByRole("button", { name: /تسجيل الدخول/ })
-      .first()
-      .click();
-
+    await loginPage.submit();
     await expect(page.getByText("يرجى تعبئة جميع الحقول")).toBeVisible();
   });
 

@@ -1,25 +1,18 @@
 const { test, expect } = require("@playwright/test");
+const { HomePage } = require("../Pages/HomePage");
 
 test("guest is redirected to login when clicking a product action", async ({
   page,
 }) => {
-  await page.goto("https://az-store961.netlify.app/");
+  const homePage = new HomePage(page);
 
-  const firstProduct = page.locator(".products-grid .card").first();
+  await homePage.open();
+  await expect(homePage.firstProductCard).toBeVisible();
 
-  await expect(firstProduct).toBeVisible();
+  await homePage.hoverFirstProduct();
+  await expect(homePage.loginButtonInsideCard).toBeVisible();
 
-  await firstProduct.hover();
-
-  const loginButton = firstProduct
-    .getByRole("button", {
-      name: /سجل الدخول/,
-    })
-    .first();
-
-  await expect(loginButton).toBeVisible();
-
-  await loginButton.click();
+  await homePage.clickLoginOnFirstProduct();
 
   await expect(page).toHaveURL(/\/login(?:\?.*)?$/);
 });
