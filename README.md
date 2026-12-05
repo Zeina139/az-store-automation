@@ -15,6 +15,16 @@ The test suite covers authentication workflows, email verification, role-based a
 ## Repository Structure
 
 ```text
+
+az-store-automation/
+│
+├── Pages/
+│   ├── AdminPage.js
+│   ├── HomePage.js
+│   ├── LoginPage.js
+│   ├── LogoutPage.js
+│   └── RegisterPage.js
+│
 ├── tests/
 │   ├── admin-access.spec.js
 │   ├── cross-browser.spec.js
@@ -26,11 +36,14 @@ The test suite covers authentication workflows, email verification, role-based a
 │   ├── mailslurp.spec.js
 │   ├── register.spec.js
 │   └── registration-flow.spec.js
+│
 ├── playwright.config.js
 ├── package.json
 ├── package-lock.json
 ├── TEST_DOCUMENTATION.md
-└── README.md
+├── README.md
+└── .gitignore
+
 ```
 
 _Ensure the repository structure matches the actual files committed to GitHub._
